@@ -35,11 +35,12 @@ const n=per();rad=Math.max(14,n*1.1);const D=rad*2+30;let s=G.seed*7919;const rn
 for(let i=1;i<G.m.length;i++){const p=centers[i-1];let c,t=0;do{const an=head+(rn()-.5)*2.4+(t>20?rn()*6.28:0),d=D*(1+rn()*.35)*(1+Math.floor(t/60)*.3);c=p.clone().add(V(Math.cos(an)*d,0,Math.sin(an)*d));t++}while(centers.some(o=>o.distanceTo(c)<D));head=Math.atan2(c.z-p.z,c.x-p.x);centers.push(c)}
 for(let j=0;j<18;j++){const c=centers[j%centers.length],an=rn()*6.28,d=rad+22+rn()*40,x=c.x+Math.cos(an)*d,z=c.z+Math.sin(an)*d;if(centers.every(o=>Math.hypot(o.x-x,o.z-z)>rad+20)){const r=2+rn()*3;M(cyl(r,r+1.5,1.2,11),0xf0dca0,x,.6,z);if(j%3)palm(x,z);else M(ball(r*.6),0x7d7468,x,1.2,z)}}
 
-G.m.forEach((m,i)=>{const c=centers[i],nx=centers[i+1],dir=(nx?nx.x>=c.x:!i||c.x>=centers[i-1].x)?1:-1;
+G.m.forEach((m,i)=>{const c=centers[i],nx=centers[i+1],pv=centers[i-1],sudut=v=>Math.atan2(v.z-c.z,v.x-c.x),a0=pv?sudut(pv):nx?sudut(nx)+Math.PI:Math.PI;
+let sw=nx?(sudut(nx)-a0+Math.PI*4)%(Math.PI*2):Math.PI*1.5;if(sw<Math.PI)sw-=Math.PI*2;sw=Math.sign(sw)*Math.min(Math.abs(sw),Math.PI*1.7);
 [[rad+1.5,rad+3,.8,0xf6e3ab,.4],[rad,rad+1,.8,0x46a852,1]].forEach(([a,b,h,color,y])=>{const g=cyl(a,b,h,64),q=g.attributes.position;for(let j=0;j<q.count;j++){const an=Math.atan2(q.getZ(j),q.getX(j)),f=1+.06*Math.sin(an*3+i)+.03*Math.sin(an*7);q.setX(j,q.getX(j)*f);q.setZ(j,q.getZ(j)*f)}g.computeVertexNormals();M(g,color,c.x,y,c.z)});
-deco[m](c.x,c.z-rad*.55);label(MP[m],V(c.x,13,c.z-rad*.55),16,3);
+deco[m](c.x,c.z);label(MP[m],V(c.x,13,c.z),16,3);
 for(let j=0;j<8;j++){const an=j*.785+.3,x=c.x+Math.cos(an)*rad*.85,z=c.z+Math.sin(an)*rad*.85;if(j%2)palm(x,z);else M(ball(.8),0x2e7d32,x,1.6,z).scale.y=.7}
-for(let k=0;k<n;k++){const u=k/(n-1);spots.push(V(c.x+dir*rad*.8*(2*u-1),1.75,c.z+rad*.2+Math.sin(u*Math.PI*3)*rad*.22))}});
+for(let k=0;k<n;k++){const an=a0+sw*k/(n-1),rr=rad*(.72+(k%2)*.05);spots.push(V(c.x+Math.cos(an)*rr,1.75,c.z+Math.sin(an)*rr))}});
 spots.forEach((p,j)=>{const t=tile(j+1);M(cyl(.9,1.1,.4),0x9b9588,p.x,1.55,p.z);M(cyl(.7,.75,.2,24),tc[t],p.x,1.82,p.z,W,{metalness:.3,roughness:.35});label(TY[t]+(j+1),V(p.x,2.5,p.z+1.3),6,1.1);
 if("BHF".includes(t))gems.push(M(new T.OctahedronGeometry(.45),tc[t],p.x,4.4,p.z))});
 const bb=new T.Box3().setFromPoints(centers);bb.getCenter(mid);span=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)+rad*3;
@@ -99,5 +100,10 @@ else{const d1=dock(a,a+1),d2=dock(a+1,a);ship.position.copy(d1);go(walkTime(hero
 const home2d=home;
 home=function(){home2d();anim=null;const old=G;G={k:5,m:[3,4,2,5],seed:11,p:[]};build();G=old;cages.forEach(c=>S.remove(c));heroes.forEach(h=>S.remove(h));heroes=[];hk="";demo=true;
 let bg=$("#bg");if(!bg){bg=document.createElement("div");bg.id="bg";document.body.appendChild(bg)}bg.appendChild(R.domElement);document.querySelectorAll("#app .sun,#app p[style]").forEach(e=>e.remove());const c=$("#app .card");c.style.cssText="margin-top:8vh;background:#fff8e6e6"};
+geser=function(p,to,done){const i=G.p.indexOf(p),me=[heroes[i]];if(cages[i])cages[i].visible=false;
+if(p.pos==to)return setTimeout(()=>{if(document.body.className=="game")done()},600);
+const d=Math.sign(to-p.pos),a=isle(p.pos),room=Math.abs((d>0?(a+1)*per():a*per()+1)-p.pos);
+if(room){const k=Math.min(Math.abs(to-p.pos),room),pts=[heroes[i].position.clone()];for(let j=1;j<=k;j++)pts.push(beside(p.pos+j*d,i));p.pos+=k*d;go(800*k,pts,me,false,()=>geser(p,to,done))}
+else{const d1=dock(a,a+d),d2=dock(a+d,a);ship.position.copy(d1);go(walkTime(heroes[i].position,d1),[heroes[i].position.clone(),d1.clone()],me,false,()=>voyage(d1,d2,me,()=>{p.pos+=d;go(walkTime(d2,beside(p.pos,i)),[d2.clone(),beside(p.pos,i)],me,false,()=>geser(p,to,done))}))}};
 requestAnimationFrame(loop);home();
 })();
