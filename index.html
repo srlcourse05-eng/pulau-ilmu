@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Petualangan Pulau Ilmu</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:"Trebuchet MS",sans-serif}
+body{min-height:100vh;background:linear-gradient(#7ed6ff,#bdefff 40%,#0a9fc4 41%,#056a8f);color:#123;padding:10px;text-align:center}
+.card{background:#fff8e6;border:3px solid #e6b64c;border-radius:20px;box-shadow:0 8px #0003;max-width:720px;margin:12px auto;padding:16px}
+h1{color:#0b6b45;font-size:clamp(26px,6vw,46px);text-shadow:0 3px #ffd45c}
+button,input,select{font-size:16px;padding:10px 14px;margin:4px;border-radius:12px;border:2px solid #0b6b45}
+button{background:#1fae6b;color:#fff;font-weight:bold;box-shadow:0 4px #0b6b45;cursor:pointer}
+button:disabled{opacity:.5}
+.op{display:block;width:100%;background:#1684b8}
+label{display:inline-block;margin:5px}
+.sun{font-size:60px;animation:f 3s ease-in-out infinite}
+@keyframes f{50%{transform:translateY(-10px) rotate(8deg)}}
+#wrap{overflow-x:auto}
+#board{position:relative;width:100%;min-width:640px;aspect-ratio:2/1;border-radius:24px;background:url(assets/images/papan.jpg) center/cover,radial-gradient(ellipse at 50% 50%,#3f9b4b 0 50%,#f3dc9a 58% 66%,#2bc4d8 72%,#0878a8)}
+.t{position:absolute;width:8%;height:15%;border-radius:50%;background:#fff3c4;border:3px solid #9a6a2f;font-size:13px;line-height:1.1;display:flex;flex-direction:column;justify-content:center;transform:translate(-50%,-50%);box-shadow:0 4px #0005}
+.p{position:absolute;font-size:22px;border:3px solid;border-radius:50%;background:#fff;transform:translate(-50%,-80%);transition:.25s;z-index:2}
+#die{display:inline-block;width:60px;height:60px;perspective:300px;vertical-align:middle;margin:14px}
+.cube{display:block;width:60px;height:60px;position:relative;transform-style:preserve-3d;transition:transform 1.6s cubic-bezier(.15,.7,.25,1)}
+.cube i{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;padding:6px;border-radius:12px;background:linear-gradient(135deg,#fff,#e8e2d4);box-shadow:inset 0 0 8px #0004}
+.cube b{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#555,#000)}
+.f1{transform:translateZ(30px)}.f2{transform:rotateX(90deg) translateZ(30px)}.f3{transform:rotateY(90deg) translateZ(30px)}.f4{transform:rotateY(-90deg) translateZ(30px)}.f5{transform:rotateX(-90deg) translateZ(30px)}.f6{transform:rotateY(180deg) translateZ(30px)}
+#modal{position:fixed;inset:0;background:#0009;display:none;overflow:auto;padding:10px;z-index:9}
+footer{font-size:12px;color:#fff;margin:14px}
+#modal{position:fixed;inset:0;background:#0009;display:none;overflow:auto;padding:10px;z-index:9;align-items:center;justify-content:center}
+#box{margin:auto;width:min(94vw,560px)}
+body.game{padding:0;overflow:hidden}
+.game #board{position:fixed!important;inset:0;width:100%;height:100%!important;min-height:0!important;border-radius:0}
+.game #app>.card{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);width:min(96vw,540px);margin:0;padding:4px 8px;font-size:12px;z-index:3;opacity:.95}
+.game #app button{font-size:13px;padding:6px 10px;margin:2px}
+#die{margin:6px 12px;width:44px;height:44px}
+.cube,#die .cube{width:44px;height:44px;transition-duration:1s}
+.cube i{padding:4px}.cube b{width:8px;height:8px}
+.f1{transform:translateZ(22px)}.f2{transform:rotateX(90deg) translateZ(22px)}.f3{transform:rotateY(90deg) translateZ(22px)}.f4{transform:rotateY(-90deg) translateZ(22px)}.f5{transform:rotateX(-90deg) translateZ(22px)}.f6{transform:rotateY(180deg) translateZ(22px)}
+html{font-size:clamp(15px,.6vw + 10px,32px)}
+button,input,select{font-size:1rem;padding:.6rem .9rem;min-height:44px}
+input[type=checkbox]{min-height:0;transform:scale(1.4)}
+.card{max-width:46rem}#box{width:min(94vw,36rem)}
+.game #app>.card{font-size:.75rem;width:min(96vw,36rem);bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+.game #app button{font-size:.8rem;min-height:40px}
+#bg{position:fixed;inset:0;z-index:-1}#bg:after{content:"";position:absolute;inset:0;background:url(assets/images/beranda.jpg) center/cover}
+@media(min-width:1600px){#die{zoom:1.5}}
+@media(max-height:500px){.game #app>.card{font-size:11px;padding:2px 6px}.game #app button{min-height:32px;padding:3px 8px}#die{margin:2px 10px}}
+#top{position:fixed;z-index:3;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px))}
+</style></head><body>
+<main id="app"></main><div id="modal"><div class="card" id="box"></div></div>
+<script>
+const MP=["Agama & Budi Pekerti","Pendidikan Pancasila","Bahasa Indonesia","Matematika","IPAS","Bahasa Inggris","PJOK","Seni Rupa","Bahasa Jawa"],MI=["🕌","🦅","📖","🔢","🔬","🔤","⚽","🎨","🏯"];
+// per kelas: Agama,Pancasila,B.Indo,IPAS,Inggris,PJOK,SeniRupa,Jawa. Format: soal|benar|salah|salah|pembahasan
+const B=[[
+"Sebelum makan, sebaiknya kita...|Berdoa|Berlari|Berteriak|Berdoa adalah wujud syukur.",
+"Sila pertama Pancasila berlambang...|Bintang|Rantai|Padi dan kapas|Bintang melambangkan Ketuhanan Yang Maha Esa.",
+"Huruf awal kata 'bola' adalah...|b|d|p|Bola diawali bunyi b.",
+"",
+"'Red' artinya...|Merah|Biru|Hijau|Red berarti merah.",
+"Sebelum berolahraga kita perlu...|Pemanasan|Tidur|Makan banyak|Pemanasan mencegah cedera.",
+"Garis pada tepi lingkaran berbentuk...|Lengkung|Lurus|Patah-patah|Lingkaran dibentuk garis lengkung.",
+"'Siji' artinya...|Satu|Dua|Tiga|Siji adalah satu."],[
+"Temanmu berbeda agama sedang beribadah. Sikapmu...|Menghormati|Mengganggu|Mengejek|Menghormati ibadah orang lain menjaga kerukunan.",
+"Contoh aturan di rumah adalah...|Merapikan tempat tidur|Upacara bendera|Piket kelas|Aturan itu berlaku di rumah.",
+"Kalimat tanya diakhiri tanda...|Tanya (?)|Titik (.)|Seru (!)|Kalimat tanya memakai tanda tanya.",
+"",
+"'Cat' adalah...|Kucing|Anjing|Burung|Cat berarti kucing.",
+"Gerak melompat terutama memakai...|Kaki|Telinga|Siku|Kaki memberi tolakan.",
+"Campuran biru dan kuning menghasilkan...|Hijau|Ungu|Jingga|Biru + kuning = hijau.",
+"'Mangan' artinya...|Makan|Minum|Tidur|Mangan berarti makan."],[
+"Kamu menemukan uang di kelas. Tindakan jujur ialah...|Menyerahkan kepada guru|Menyimpannya|Membelanjakannya|Jujur berarti tidak mengambil hak orang lain.",
+"Cara mengambil keputusan bersama adalah...|Musyawarah|Memaksa|Bertengkar|Musyawarah mendengar semua pendapat.",
+"Ide pokok adalah...|Gagasan utama paragraf|Kata terakhir|Judul gambar|Kalimat lain menjelaskan ide pokok.",
+"Perubahan es menjadi air disebut...|Mencair|Membeku|Menguap|Padat menjadi cair karena panas.",
+"'I have two books' berarti punya ... buku.|Dua|Tiga|Satu|Two berarti dua.",
+"Agar tubuh bugar, sebaiknya...|Bergerak teratur|Duduk seharian|Begadang|Aktivitas teratur menjaga kebugaran.",
+"Warna primer adalah...|Merah, kuning, biru|Hijau, ungu, jingga|Hitam, putih, abu|Warna primer bukan hasil campuran.",
+"'Omah' artinya...|Rumah|Sekolah|Pasar|Omah berarti rumah."],[
+"Janji kepada teman sebaiknya...|Ditepati|Dilupakan|Dibatalkan diam-diam|Menepati janji menunjukkan amanah.",
+"Hak siswa di sekolah contohnya...|Mendapat pelajaran|Membersihkan kelas|Menaati tata tertib|Dua lainnya adalah kewajiban.",
+"Manakah kalimat opini?|Menurutku pantai itu paling indah|Air laut terasa asin|Ikan bernapas dengan insang|Opini adalah pendapat pribadi.",
+"Gaya yang membuat kelereng melambat di lantai adalah...|Gaya gesek|Gaya magnet|Gaya pegas|Gesekan melawan arah gerak.",
+"Lawan kata 'big' ialah...|Small|Tall|Long|Big besar, small kecil.",
+"Passing dada dipakai dalam...|Bola basket|Renang|Lompat jauh|Itu teknik mengoper bola basket.",
+"Teknik menempel potongan bahan menjadi gambar disebut...|Kolase|Ukir|Cetak|Kolase memakai tempelan bahan.",
+"Krama alus 'turu' untuk orang tua ialah...|Sare|Tilem turu|Mapan turu|Sare dipakai untuk menghormati."],[
+"Melihat teman diejek, tindakan terbaik...|Membela dengan santun dan lapor guru|Ikut tertawa|Diam saja|Peduli tanpa membalas keburukan.",
+"Perbedaan suku di kelas sebaiknya...|Dihargai|Dijadikan ejekan|Dipakai memilih teman|Keberagaman memperkuat persatuan.",
+"Sinonim 'gembira' adalah...|Senang|Sedih|Marah|Sinonim bermakna serupa.",
+"Urutan rantai makanan yang benar...|Padi, tikus, ular, elang|Tikus, padi, elang, ular|Elang, padi, ular, tikus|Rantai dimulai dari produsen.",
+"'She is reading' berarti dia sedang...|Membaca|Menulis|Memasak|Read berarti membaca.",
+"Denyut nadi saat berlari akan...|Meningkat|Berhenti|Menurun|Otot butuh lebih banyak oksigen.",
+"Gambar yang tampak punya kedalaman memakai...|Perspektif|Kolase|Mozaik|Perspektif memberi kesan jarak.",
+"Aksara Jawa dasar disebut...|Carakan|Pegon|Latin|Carakan: ha na ca ra ka."],[
+"Kamu keliru menuduh teman. Sebaiknya...|Mengakui dan minta maaf|Mencari alasan|Menyalahkan orang lain|Bertanggung jawab atas kesalahan.",
+"Keputusan musyawarah berbeda dari usulmu. Sikapmu...|Menerima dan melaksanakan|Keluar kelompok|Menolak bekerja|Hasil bersama dijalankan bersama.",
+"Teks yang mengajak pembaca disebut...|Persuasi|Narasi|Deskripsi|Persuasi bertujuan memengaruhi.",
+"Planet tempat kita tinggal urutan ke... dari Matahari.|Tiga|Dua|Empat|Merkurius, Venus, lalu Bumi.",
+"Past tense dari 'go' ialah...|Went|Goed|Going|Go adalah kata kerja tak beraturan.",
+"Gizi utama untuk membangun jaringan tubuh...|Protein|Gula|Garam|Protein membangun dan memperbaiki sel.",
+"Karya seni rupa tiga dimensi contohnya...|Patung|Lukisan|Poster|Patung punya panjang, lebar, tinggi.",
+"Paribasan 'alon-alon waton kelakon' menekankan...|Teliti agar tercapai|Malas bekerja|Selalu terburu-buru|Pelan tetapi pasti tercapai."]];
+// misi: mapel|cerita|benar:akibat|salah:akibat|salah:akibat
+const MS=[
+[4,"Sungai desa penuh sampah. Apa solusi paling efektif?","Bersihkan bersama, sediakan tempat sampah, ajak warga memilah:Sungai bersih dan sampah baru berkurang.","Membakar sampah di tepi sungai:Asap mencemari udara.","Membersihkan sekali lalu dibiarkan:Sampah akan menumpuk lagi."],
+[3,"Ada 24 roti untuk 4 penjelajah selama 3 hari. Berapa roti per orang tiap hari agar adil?","2:4 × 3 × 2 = 24, pas dan adil.","3:Perlu 36 roti, persediaan habis lebih awal.","6:Itu jatah seorang untuk 3 hari."],
+[2,"Detektif informasi: manakah yang merupakan fakta?","Air membeku pada suhu 0°C:Bisa dibuktikan dengan pengukuran.","Es krim paling enak:Ini selera.","Hujan itu menyebalkan:Ini perasaan."],
+[1,"Kelompokmu berbeda pendapat tentang rute. Apa yang dilakukan?","Bermusyawarah dan membandingkan alasan:Keputusan adil dan tim kompak.","Ikut yang suaranya paling keras:Belum tentu rute aman.","Berpencar:Tim bisa tersesat."]];
+const Z=["Pantai Awal","Hutan Pengetahuan","Desa Literasi","Gunung Numerasi","Danau Sains","Jembatan Tantangan","Gua Misteri","Pulau Kreativitas","Benteng Pancasila","Pulau Harta Karun"],ZI="🏖️🌴🏘️⛰️🔬🌉🦇🎨🏰💎".match(/\p{Extended_Pictographic}\uFE0F?/gu);
+const CH=["🧒","👧","🧑‍🔬","🤠","🧑‍✈️","🧗","🕵️","🧑‍🔧"],CN=["Penjelajah","Penjelajah Putri","Ilmuwan","Petualang Hutan","Penjelajah Laut","Pendaki","Arkeolog","Penemu"],CL=["#e53935","#1e88e5","#fdd835","#8e24aa"];
+const TY={Q:"❓",M:"🎯",X:"🎁",B:"⭐",R:"🌋",H:"💰",J:"🌉",F:"🏁"},$=s=>document.querySelector(s),rnd=n=>Math.floor(Math.random()*n),mix=a=>a.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);
+const per=()=>[0,20,15,12,12,9,9,6,6,6][G.m.length],N=()=>per()*G.m.length,isle=n=>Math.floor((n-1)/per()),tile=i=>i==N()?"F":["Q","Q","J","M","X","B","Q","R","M","H"][(i-1)%10];
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let G,busy=false,opt=get("ppi_opt")||{on:true,vol:.3},AC;
+function snd(f,n=1){if(!opt.on)return;AC=AC||new AudioContext();for(let i=0;i<n;i++){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.13;o.frequency.value=f*(1+i*.25);g.gain.value=opt.vol;o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.11)}}
+const show=h=>{document.body.className=h.includes('id="board"')?"game":"";$("#app").innerHTML=h};
+function modal(h){$("#box").innerHTML=h;$("#modal").style.display="flex"}
+const close=()=>$("#modal").style.display="none";
+function ask(h,label,fn){modal(h+`<p><button id="ok">${label}</button></p>`);$("#ok").onclick=()=>{close();fn&&fn()}}
+function home(){close();const s=get("ppi_save");show(`<div class="card"><div class="sun">🌞</div><h1>PETUALANGAN PULAU ILMU</h1><p>Jelajahi pulau, asah nalar, temukan harta karun!</p><p style="font-size:60px">⛵🏝️🧭</p>${s&&s.v==2?'<button onclick="G=get(\'ppi_save\');draw()">LANJUTKAN</button>':''}<button onclick="pickClass()">MULAI PETUALANGAN</button><button onclick="help()">CARA BERMAIN</button><button onclick="settings()">PENGATURAN</button></div><footer>Dikembangkan oleh: AHMAD SHOLEH, S.Pd.<br>S.R.L Course</footer>`)}
+function help(){ask("<h2>Cara Bermain</h2><p>Kocok dadu bergantian. Jawab ❓, selesaikan 🎯, buka kartu 🎁, ambil ⭐💰. Setiap jawaban salah mundur 3 langkah. Jawab benar di titik hadiah ⭐💰 untuk memilih: maju 3, mundurkan lawan 3, atau penjarakan lawan 2 giliran. 🌉 memindahkan pion. Pemenang ditentukan poin tertinggi.</p>","MENGERTI")}
+function settings(){ask(`<h2>Pengaturan</h2><label><input type="checkbox" ${opt.on?"checked":""} onchange="opt.on=this.checked;put('ppi_opt',opt)"> Suara</label><label><input type="checkbox" ${opt.music===false?"":"checked"} onchange="opt.music=this.checked;put('ppi_opt',opt)"> Musik</label><br>Volume <input type="range" min="0" max="1" step=".05" value="${opt.vol}" onchange="opt.vol=+this.value;put('ppi_opt',opt);snd(500)"><br><button onclick="if(this.dataset.y){localStorage.removeItem('ppi_save');home()}else{this.dataset.y=1;this.textContent='Klik lagi untuk yakin'}">Hapus progres</button>`,"TUTUP")}
+function pickClass(){show(`<div class="card"><h2>Pilih Kelas</h2>${[1,2,3,4,5,6].map(k=>`<button onclick="pickMapel(${k})">Kelas ${k}</button>`).join("")}<p><button onclick="home()">Kembali</button></p></div>`)}
+function pickMapel(k){show(`<div class="card"><h2>Kelas ${k}: Mata Pelajaran</h2>${MP.map((m,i)=>k<3&&i==4?"":`<label class="card"><input type="checkbox" class="m" value="${i}" checked><br><span style="font-size:36px">${MI[i]}</span><br>${m}</label>`).join("")}<p><button onclick="document.querySelectorAll('.m').forEach(c=>c.checked=true)">SEMUA</button><button onclick="document.querySelectorAll('.m').forEach(c=>c.checked=false)">PILIH TERTENTU</button></p><p>Tiap mata pelajaran = 1 pulau. Tersedia: ${k<3?7:8} soal tulis kelas ini (1 per mapel) + soal Matematika otomatis.</p><button onclick="pickPlayers(${k})">Lanjut</button></div>`)}
+function pickPlayers(k){const m=[...document.querySelectorAll(".m:checked")].map(c=>+c.value);if(!m.length)return ask("Pilih minimal satu mata pelajaran.","OK");
+show(`<div class="card"><h2>Pemain</h2>Jumlah <select id="n" onchange="rows()"><option>1</option><option>2</option><option>3</option><option>4</option></select><div id="rows"></div><button id="go">MULAI</button></div>`);rows();
+$("#go").onclick=()=>{const p=[...document.querySelectorAll(".row")].map((r,i)=>({n:r.querySelector("input").value.replace(/[<>&"]/g,"").trim()||"Pemain "+(i+1),c:r.querySelector(".ch").value,w:r.querySelector(".wr").value,pos:1,pt:0,ok:0,all:0,kr:0,shield:0,retry:0,done:false}));
+if(new Set(p.map(x=>x.w)).size<p.length)return ask("Warna pion tidak boleh sama.","OK");G={v:2,k,m,p,turn:0,used:[]};put("ppi_save",G);draw()}}
+function rows(){$("#rows").innerHTML=[...Array(+$("#n").value)].map((_,i)=>`<div class="row"><input maxlength="12" placeholder="Nama pemain ${i+1}"><select class="ch">${CH.map((c,j)=>`<option value="${c}" ${i==j?"selected":""}>${c} ${CN[j]}</option>`).join("")}</select><select class="wr">${["Merah","Biru","Kuning","Ungu"].map((w,j)=>`<option value="${CL[j]}" ${i==j?"selected":""}>${w}</option>`).join("")}</select></div>`).join("")}
+function xy(i){const n=i-1,r=Math.floor(n/10),c=r%2?9-n%10:n%10;return[7+c*9.55,88-r*76/Math.max(1,Math.ceil(N()/10)-1)+(c%2?3:-3)]}
+function layarPenuh(){const d=document,e=d.documentElement,on=d.fullscreenElement||d.webkitFullscreenElement,f=on?d.exitFullscreen||d.webkitExitFullscreen:e.requestFullscreen||e.webkitRequestFullscreen;if(f)f.call(on?d:e);else ask("Browser ini tidak mendukung layar penuh.","OK")}
+function draw(){close();busy=false;const a=G.p[G.turn];show(`<div class="card"><b>Giliran: <span style="color:${a.w};text-shadow:0 0 2px #000">${a.c} ${a.n}</span></b> · Kotak ${a.pos} · Pulau ${MP[G.m[isle(a.pos)]]} (${isle(a.pos)+1}/${G.m.length}) · Kelas ${G.k}<br>${G.p.map(p=>`${p.c}${p.n}: <b>${p.pt}</b> poin 💎${p.kr}${p.shield?" 🛡️":""}${p.jail?" ⛓️"+p.jail:""}${p.done?" SELESAI":""}`).join(" | ")}<br><span id="die"><span class="cube">${[1,2,3,4,5,6].map(f=>`<i class="f${f}">${[...Array(9)].map((_,c)=>["4","26","246","0268","02468","023568"][f-1].includes(c)?"<b></b>":"<u></u>").join("")}</i>`).join("")}</span></span><button id="roll" onclick="roll()">KOCOK DADU</button><button onclick="opt.on=!opt.on;put('ppi_opt',opt);this.textContent=opt.on?'🔊':'🔇'">${opt.on?"🔊":"🔇"}</button><button onclick="help()">Bantuan</button></div><div id="top"><button onclick="layarPenuh()">⛶ Layar Penuh</button><button onclick="home()">✖ Keluar</button></div><div id="wrap"><div id="board">${[...Array(N())].map((_,j)=>{const[x,y]=xy(j+1);return`<div class="t" style="left:${x}%;top:${y}%">${j%per()?"":MI[G.m[j/per()]]}${TY[tile(j+1)]}<small>${j+1}</small></div>`}).join("")}<div id="pions"></div></div></div>`);pions()}
+function pions(){$("#pions").innerHTML=G.p.map((p,i)=>{const[x,y]=xy(p.pos);return`<span class="p" style="left:${x+(i%2?2:-2)}%;top:${y+(i>1?5:-2)}%;border-color:${p.w}">${p.c}</span>`}).join("")}
+function roll(){if(busy)return;busy=true;$("#roll").disabled=true;snd(200,6);const v=1+rnd(6),[x,y]=[[0,0],[-90,0],[0,-90],[0,90],[90,0],[0,180]][v-1];
+$(".cube").style.transform=`rotateX(${x+720}deg) rotateY(${y+1080}deg)`;setTimeout(()=>{if(document.body.className=="game")step(Math.min(v,N()-G.p[G.turn].pos))},1100)}
+function step(n){if(document.body.className!="game")return;const p=G.p[G.turn];if(n>0){p.pos++;pions();snd(350);return setTimeout(()=>step(n-1),300)}setTimeout(land,300)}
+function add(p,v){p.pt+=v;snd(700,3)}
+function land(){const p=G.p[G.turn],t=tile(p.pos);
+if(t=="F")return finish(p);
+if(t=="H"||t=="B")return quiz(question(),t=="H"?25:10,true);
+if(t=="J"){const to=Math.min(p.pos+3,(isle(p.pos)+1)*per());return ask(`<h2>🌉 Jembatan: pindah ke kotak ${to}</h2>`,"SEBERANGI",()=>{p.pos=to;to==N()?finish(p):next()})}
+if(t=="X")return card(p);
+if(t=="M"){const l=MS.filter(x=>x[0]==G.m[isle(p.pos)]);if(l.length&&G.k>2){const x=l[rnd(l.length)],o=x.slice(2).map(s=>s.split(":"));return quiz({m:x[0],q:x[1],a:o[0][0],o:mix(o.map(s=>s[0])),why:o[0][1],cons:Object.fromEntries(o)},25)}return quiz(question(),25)}
+quiz(question(),t=="R"?20:10)}
+function card(p){const c=rnd(6),v=20+rnd(11),C=[[`Harta Karun: +${v} poin`,()=>{add(p,v);next()}],["Langkah Ajaib: maju 3 kotak (efek kotak tujuan tidak aktif)",()=>{p.pos=Math.min(N(),p.pos+3);p.pos==N()?finish(p):next()}],["Jalan Berliku: mundur 3 kotak",()=>{p.pos=Math.max(1,p.pos-3);next()}],["Perisai: melindungi dari 1 jawaban salah",()=>{p.shield=1;next()}],["Kesempatan Kedua: 1 kali mengulang soal yang salah",()=>{p.retry=1;next()}],["Tantangan Cepat: satu soal tambahan",()=>quiz(question(),10)]][c];ask(`<h2>🎁 ${C[0]}</h2>`,"LANJUTKAN",C[1])}
+function math(){const k=G.k,a=2+rnd([8,30,8,20,40,60][k-1]),b=2+rnd([8,20,8,9,12,15][k-1]);let q,r,w;
+if(k<3){const plus=Math.random()<.5||a<b;q=`Ani punya ${a} kerang, lalu ${plus?"mendapat":"memberikan"} ${b}. Berapa kerangnya sekarang?`;r=plus?a+b:a-b;w=`${a} ${plus?"+":"−"} ${b} = ${r}`}
+else if(k==3){q=`Ada ${a} peti, tiap peti berisi ${b} koin. Berapa koin seluruhnya?`;r=a*b;w=`${a} × ${b} = ${r}`}
+else if(k==4){q=`Kebun persegi panjang berukuran ${a} m × ${b} m. Berapa kelilingnya (m)?`;r=2*(a+b);w=`2 × (${a} + ${b}) = ${r}`}
+else if(k==5){q=`Kotak berukuran ${a} × ${b} × 5 cm. Berapa volumenya (cm³)?`;r=a*b*5;w=`${a} × ${b} × 5 = ${r}`}
+else{const h=a*1000,d=5*(1+rnd(10));q=`Harga tas Rp${h} diskon ${d}%. Berapa rupiah yang dibayar?`;r=h*(100-d)/100;w=`${h} − ${d}% × ${h} = ${r}`}
+const s=k==6?500:k>3?2:1;return{m:3,q,a:String(r),o:mix([r,r+s,r>s?r-s:r+3*s,r+2*s].map(String)),why:w}}
+function question(){const m=G.m[isle(G.p[G.turn].pos)];if(m==3)return math();const q=B[G.k-1][m>3?m-1:m].split("|");return{m,q:q[0],a:q[1],o:mix(q.slice(1,4)),why:q[4]}}
+function quiz(x,pt,gift){const p=G.p[G.turn];modal(`<small>${MI[x.m]} ${MP[x.m]} · Kelas ${G.k}</small><h2>${x.q}</h2>${x.o.map((o,i)=>`<button class="op" data-i="${i}">${o}</button>`).join("")}<div id="fb"></div>`);let done=false;
+document.querySelectorAll(".op").forEach(b=>b.onclick=()=>{if(done)return;const v=x.o[b.dataset.i],ok=v==x.a;
+if(!ok&&p.retry){p.retry=0;b.disabled=true;return $("#fb").textContent="Belum tepat. Kesempatan kedua, coba lagi!"}
+done=true;p.all++;document.querySelectorAll(".op").forEach(e=>e.disabled=true);let extra="";
+if(ok){p.ok++;p.kr++;add(p,pt)}else{snd(150,2);if(p.shield){p.shield=0;extra="Perisai melindungimu."}else{p.pos=Math.max(1,p.pos-3);extra="Mundur 3 langkah."}}
+$("#fb").innerHTML=`<h3>${ok?"✅ Benar! +"+pt+" poin":"❌ Belum tepat. Jawaban: "+x.a}</h3><p>${x.cons?v+": "+x.cons[v]+" ":""}${ok&&x.cons?"":x.why} ${extra}</p><button id="ok">LANJUTKAN PETUALANGAN</button>`;$("#ok").onclick=()=>{$("#ok").disabled=true;close();gift&&ok?reward(p):next()}})}
+function finish(p){if(!p.done){p.done=true;add(p,50)}ask(`<h2>🏁 ${p.n} sampai di Pulau Harta Karun! +50</h2>`,"LANJUTKAN",next)}
+// musik latar orisinal
+let mt,mi=0;function note(f,d,v){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
+document.addEventListener("click",()=>{AC=AC||new AudioContext();AC.resume();if(mt)return;const m=[523,0,659,784,880,784,659,0,587,0,698,880,784,0,659,0,523,659,784,1047,880,0,784,659,587,698,659,587,523,0,0,0],bs=[131,175,147,196];
+mt=setInterval(()=>{if(!opt.on||opt.music===false||document.hidden||!opt.vol)return;const i=mi++%32;if(m[i])note(m[i],.35,opt.vol*.25);if(i%2==0)note(bs[i>>3]*(i%4?1.5:1),.4,opt.vol*.3)},250)});
+function reward(p){const L=G.p.filter(o=>o!=p&&!o.done);modal(`<h2>🎁 Pilih hadiahmu, ${p.n}!</h2><button class="op" id="a">1. Maju 3 langkah</button>${L.map((o,i)=>`<button class="op" data-b="${i}">2. Mundurkan ${o.c} ${o.n} 3 langkah</button><button class="op" data-j="${i}">3. Penjarakan ${o.c} ${o.n} (lewati 2 giliran)</button>`).join("")}`);let done=false;
+document.querySelectorAll("#box .op").forEach(b=>b.onclick=()=>{if(done)return;done=true;close();if(b.id=="a"){p.pos=Math.min(N(),p.pos+3);return p.pos==N()?finish(p):next()}if(b.dataset.b!=null){const o=L[b.dataset.b];o.pos=Math.max(1,o.pos-3)}else L[b.dataset.j].jail=2;next()})}
+function next(){if(G.p.every(p=>p.done))return end();const skip=[];for(;;){G.turn=(G.turn+1)%G.p.length;const p=G.p[G.turn];if(p.done)continue;if(p.jail>0){p.jail--;skip.push(`⛓️ ${p.n} di penjara, giliran dilewati (sisa ${p.jail})`);continue}break}put("ppi_save",G);draw();if(skip.length)ask(`<h3>${skip.join("<br>")}</h3>`,"LANJUTKAN")}
+function end(){try{localStorage.removeItem("ppi_save")}catch(e){}snd(500,6);const r=[...G.p].sort((a,b)=>b.pt-a.pt),top=r.filter(p=>p.pt==r[0].pt);
+show(`<div class="card"><div class="sun">🏆</div><h1>${top.length>1?"HASIL SERI":"Pemenang: "+top[0].n}</h1>${r.map(p=>`<p>${p.c} <b>${p.n}</b>: ${p.pt} poin · benar ${p.ok}/${p.all} · 💎${p.kr} · ${p.ok==p.all&&p.all?"🏅 Teliti Sempurna":p.ok>4?"🏅 Bintang Pengetahuan":"🏅 Penjelajah Tangguh"}</p>`).join("")}<button onclick="pickClass()">MAIN LAGI</button><button onclick="home()">KEMBALI KE BERANDA</button></div>`)}
+home();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/dunia3d.js"></script>
+</body></html>
