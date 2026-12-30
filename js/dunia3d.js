@@ -32,7 +32,7 @@ const tc={Q:0x3fa9f5,M:0xff8a3d,X:0xb05cff,B:0xffe14d,R:0xe5483f,H:0xffc107,J:0x
 let rad=14,centers=[],spots=[],gems=[],wkey="",span=80,mid=V(0,0,0);
 function build(){if(!G.seed)G.seed=1+rnd(99999);const key=G.m.join()+"|"+per()+"|"+G.seed;if(key==wkey)return;wkey=key;S.remove(W);W=new T.Group();S.add(W);centers=[];spots=[];gems=[];
 const n=per();rad=Math.max(14,n*1.1);const D=rad*2+30;let s=G.seed*7919;const rn=()=>(s=s*16807%2147483647)/2147483647;let head=rn()*6.28;centers=[V(0,1.4,0)];
-for(let i=1;i<G.m.length;i++){const p=centers[i-1];let c,t=0;do{const an=head+(rn()-.5)*2.4+(t>20?rn()*6.28:0),d=D*(1+rn()*.35)*(1+Math.floor(t/60)*.3);c=p.clone().add(V(Math.cos(an)*d,0,Math.sin(an)*d));t++}while(centers.some(o=>o.distanceTo(c)<D));head=Math.atan2(c.z-p.z,c.x-p.x);centers.push(c)}
+for(let i=1;i<=G.m.length;i++){const p=centers[i-1];let c,t=0;do{const an=head+(rn()-.5)*2.4+(t>20?rn()*6.28:0),d=D*(1+rn()*.35)*(1+Math.floor(t/60)*.3);c=p.clone().add(V(Math.cos(an)*d,0,Math.sin(an)*d));t++}while(centers.some(o=>o.distanceTo(c)<D));head=Math.atan2(c.z-p.z,c.x-p.x);centers.push(c)}
 for(let j=0;j<18;j++){const c=centers[j%centers.length],an=rn()*6.28,d=rad+22+rn()*40,x=c.x+Math.cos(an)*d,z=c.z+Math.sin(an)*d;if(centers.every(o=>Math.hypot(o.x-x,o.z-z)>rad+20)){const r=2+rn()*3;M(cyl(r,r+1.5,1.2,11),0xf0dca0,x,.6,z);if(j%3)palm(x,z);else M(ball(r*.6),0x7d7468,x,1.2,z)}}
 
 G.m.forEach((m,i)=>{const c=centers[i],nx=centers[i+1],pv=centers[i-1],sudut=v=>Math.atan2(v.z-c.z,v.x-c.x),a0=pv?sudut(pv):nx?sudut(nx)+Math.PI:Math.PI;
@@ -43,6 +43,10 @@ for(let j=0;j<8;j++){const an=j*.785+.3,x=c.x+Math.cos(an)*rad*.85,z=c.z+Math.si
 for(let k=0;k<n;k++){const an=a0+sw*k/(n-1),rr=rad*(.72+(k%2)*.05);spots.push(V(c.x+Math.cos(an)*rr,1.75,c.z+Math.sin(an)*rr))}});
 spots.forEach((p,j)=>{const t=tile(j+1);M(cyl(.9,1.1,.4),0x9b9588,p.x,1.55,p.z);M(cyl(.7,.75,.2,24),tc[t],p.x,1.82,p.z,W,{metalness:.3,roughness:.35});label(TY[t]+(j+1),V(p.x,2.5,p.z+1.3),6,1.1);
 if("BHF".includes(t))gems.push(M(new T.OctahedronGeometry(.45),tc[t],p.x,4.4,p.z))});
+const h=centers[G.m.length],hr=rad*.85;M(cyl(hr+1.5,hr+3,.8,48),0xf6e3ab,h.x,.4,h.z);M(cyl(hr,hr+1,.8,48),0x46a852,h.x,1,h.z);
+M(box(4,2,2.6),0x8d5524,h.x,2.4,h.z);M(box(4,.4,2.6),0x8d5524,h.x,4.3,h.z-1.7).rotation.x=1.1;[-1.6,0,1.6].forEach(d=>M(box(.25,2.1,2.7),0xffc107,h.x+d,2.4,h.z));
+for(let j=0;j<40;j++)M(cyl(.45,.45,.15,10),0xffd54f,h.x+Math.cos(j*2.4)*(j%7)*.28,3.45+(j%5)*.12,h.z+Math.sin(j*2.4)*(j%5)*.22);
+[0xe53935,0x29b6f6,0x66bb6a].forEach((c,j)=>M(new T.OctahedronGeometry(.6),c,h.x-1.2+j*1.2,4.2,h.z));for(let j=0;j<7;j++)palm(h.x+Math.cos(j*.9+3)*hr*.8,h.z+Math.sin(j*.9+3)*hr*.8);label("Pulau Harta Karun",V(h.x,10,h.z),16,3);
 const bb=new T.Box3().setFromPoints(centers);bb.getCenter(mid);span=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)+rad*3;
 sun.target.position.copy(mid);sun.position.copy(mid).add(V(60,120,50));bake()}
 function bake(){W.updateMatrixWorld(true);const by=new Map(),dead=[];W.traverse(o=>{if(o.isMesh&&!gems.includes(o)){const g=o.geometry.toNonIndexed().applyMatrix4(o.matrixWorld);if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(g);dead.push(o)}});dead.forEach(o=>o.parent.remove(o));
@@ -80,7 +84,8 @@ if(now>sfx){if(a.sail){noise(550,1.4,1.2);if(!a.horn&&opt.on&&AC){a.horn=1;note(
 if(a.sail){p.y=.6+Math.sin(now*2.5)*.12;ship.position.copy(p);ship.rotation.set(Math.sin(now*2)*.03,yaw-Math.PI/2,0);a.riders.forEach((r,i)=>{r.position.copy(p).add(off(i).multiplyScalar(1.6));r.position.y+=.8;r.rotation.y=yaw})}
 else a.riders.forEach(r=>{r.position.copy(p);r.position.y+=Math.abs(Math.sin(now*8.3))*.15;r.rotation.y=yaw;r.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(now*8.3+i*Math.PI)*.6)});
 focus.copy(p);if(u==1){anim=null;a.riders.forEach(r=>r.userData.legs.forEach(l=>l.rotation.x=0));a.done()}}
-const sp=wide?mid:focus;sea.position.set(sp.x,0,sp.z);wave.value=now;gems.forEach((g,i)=>{g.rotation.y=now*1.5;g.position.y=4.4+Math.sin(now*2+i)*.25});
+const sp=wide?mid:focus;sea.position.set(sp.x,0,sp.z);wave.value=now;heroes.forEach((r,i)=>{if(r.userData.senang)r.position.y=1.4+Math.abs(Math.sin(now*6+i))*1.2});
+gems.forEach((g,i)=>{g.rotation.y=now*1.5;g.position.y=4.4+Math.sin(now*2+i)*.25});
 const look=wide?mid:focus,zoom=Math.max(1,1.2/C.aspect),cam=look.clone().add((wide?V(0,span*.85,span*.7):sailing?V(0,19,30):V(0,15,23)).multiplyScalar(zoom)),f=1-Math.exp(-dt*3);
 if(demo){const an=now*.07,r=rad*3.4*zoom,c=centers[0];C.position.set(c.x+Math.cos(an)*r,rad*1.5*zoom,c.z+Math.sin(an)*r);C.lookAt(c);ship.position.set(c.x+Math.cos(-an*2)*(rad+9),.6,c.z+Math.sin(-an*2)*(rad+9));ship.rotation.y=an*2-Math.PI/2;R.render(S,C);return}
 C.position.lerp(cam,f);aim.lerp(look,1-Math.exp(-dt*7));C.lookAt(aim);R.render(S,C)}
@@ -88,7 +93,7 @@ const aim=V(0,0,0),draw2d=draw,land_=window.land;
 draw=function(){draw2d();demo=false;const bg=$("#bg");if(bg)bg.remove();build();const b=$("#board");b.innerHTML="";b.style.cssText="min-width:0;aspect-ratio:auto;height:65vh;min-height:300px;overflow:hidden;background:#8fd3ff";b.appendChild(R.domElement);
 const v=document.createElement("button");v.textContent="🗺️ Peta / Dekat";v.onclick=()=>wide=!wide;$("#roll").after(v);anim=null;
 const k=G.p.map(p=>p.w+p.c).join();if(k!=hk){heroes.forEach(h=>S.remove(h));heroes=G.p.map(p=>hero(p.w,CH.indexOf(p.c)));hk=k}
-G.p.forEach((p,i)=>{heroes[i].position.copy(beside(p.pos,i));heroes[i].rotation.y=0});
+G.p.forEach((p,i)=>{heroes[i].position.copy(p.done?diHarta(i):beside(p.pos,i));heroes[i].rotation.y=0;heroes[i].userData.senang=p.done});
 cages.forEach(c=>S.remove(c));cages=G.p.map((p,i)=>{const g=new T.Group();if(p.jail>0){g.position.copy(beside(p.pos,i));for(let j=0;j<8;j++)M(cyl(.07,.07,3.4,6),0x333333,Math.cos(j*.785),1.7,Math.sin(j*.785),g);M(cone(1.4,.7,8),0x333333,0,3.7,0,g)}S.add(g);return g});
 const away=centers[1]?centers[0].clone().sub(centers[1]).setY(0).normalize():V(-1,0,0),d=centers[0].clone().addScaledVector(away,rad*1.15+3).setY(.6);ship.position.copy(d);ship.rotation.set(0,0,0);focus.copy(heroes[G.turn].position);
 if(G.p.every(p=>p.pos==1&&!p.all&&!p.pt)&&G.turn==0){const btn=$("#roll");btn.disabled=true;const start=d.clone().addScaledVector(away,28);focus.copy(start);aim.copy(start);C.position.copy(start).add(V(0,19,30));
@@ -105,5 +110,8 @@ if(p.pos==to)return setTimeout(()=>{if(document.body.className=="game")done()},6
 const d=Math.sign(to-p.pos),a=isle(p.pos),room=Math.abs((d>0?(a+1)*per():a*per()+1)-p.pos);
 if(room){const k=Math.min(Math.abs(to-p.pos),room),pts=[heroes[i].position.clone()];for(let j=1;j<=k;j++)pts.push(beside(p.pos+j*d,i));p.pos+=k*d;go(800*k,pts,me,false,()=>geser(p,to,done))}
 else{const d1=dock(a,a+d),d2=dock(a+d,a);ship.position.copy(d1);go(walkTime(heroes[i].position,d1),[heroes[i].position.clone(),d1.clone()],me,false,()=>voyage(d1,d2,me,()=>{p.pos+=d;go(walkTime(d2,beside(p.pos,i)),[d2.clone(),beside(p.pos,i)],me,false,()=>geser(p,to,done))}))}};
+keHarta=function(p,done){const i=G.p.indexOf(p),me=[heroes[i]],L=G.m.length,d1=dock(L-1,L),d2=dock(L,L-1);ship.position.copy(d1);if(cages[i])cages[i].visible=false;toast("⛵ Menuju Pulau Harta Karun!");
+go(walkTime(heroes[i].position,d1),[heroes[i].position.clone(),d1.clone()],me,false,()=>voyage(d1,d2,me,()=>go(walkTime(d2,diHarta(i)),[d2.clone(),diHarta(i)],me,false,()=>{heroes[i].userData.senang=true;done()})))};
+const diHarta=i=>centers[G.m.length].clone().add(V((i-1.5)*1.7,0,4));
 requestAnimationFrame(loop);home();
 })();

@@ -47,6 +47,7 @@ input[type=checkbox]{min-height:0;transform:scale(1.4)}
 #top{position:fixed;z-index:3;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px))}
 </style></head><body>
 <main id="app"><div class="card"><h2>⛵ Memuat petualangan...</h2></div></main><div id="modal"><div class="card" id="box"></div></div>
+<script src="js/soal.js"></script>
 <script>
 const MP=["Agama & Budi Pekerti","Pendidikan Pancasila","Bahasa Indonesia","Matematika","IPAS","Bahasa Inggris","PJOK","Seni Rupa","Bahasa Jawa"],MI=["🕌","🦅","📖","🔢","🔬","🔤","⚽","🎨","🏯"];
 // per kelas: Agama,Pancasila,B.Indo,IPAS,Inggris,PJOK,SeniRupa,Jawa. Format: soal|benar|salah|salah|pembahasan
@@ -120,7 +121,7 @@ function home(){close();const s=get("ppi_save");show(`<div class="card"><div cla
 function help(){ask("<h2>Cara Bermain</h2><p>Kocok dadu bergantian. Jawab ❓, selesaikan 🎯, buka kartu 🎁, ambil ⭐💰. Setiap jawaban salah mundur 3 langkah. Jawab benar di titik hadiah ⭐💰 untuk memilih: maju 3, mundurkan lawan 3, atau penjarakan lawan 2 giliran. 🌉 memindahkan pion. Pemenang ditentukan poin tertinggi.</p>","MENGERTI")}
 function settings(){ask(`<h2>Pengaturan</h2><label><input type="checkbox" ${opt.on?"checked":""} onchange="opt.on=this.checked;put('ppi_opt',opt)"> Suara</label><label><input type="checkbox" ${opt.music===false?"":"checked"} onchange="opt.music=this.checked;put('ppi_opt',opt)"> Musik</label><br>Volume <input type="range" min="0" max="1" step=".05" value="${opt.vol}" onchange="opt.vol=+this.value;put('ppi_opt',opt);snd(500)"><br><button onclick="if(this.dataset.y){localStorage.removeItem('ppi_save');home()}else{this.dataset.y=1;this.textContent='Klik lagi untuk yakin'}">Hapus progres</button>`,"TUTUP")}
 function pickClass(){show(`<div class="card"><h2>Pilih Kelas</h2>${[1,2,3,4,5,6].map(k=>`<button onclick="pickMapel(${k})">Kelas ${k}</button>`).join("")}<p><button onclick="home()">Kembali</button></p></div>`)}
-function pickMapel(k){show(`<div class="card"><h2>Kelas ${k}: Mata Pelajaran</h2>${MP.map((m,i)=>k<3&&i==4?"":`<label class="card"><input type="checkbox" class="m" value="${i}" checked><br><span style="font-size:36px">${MI[i]}</span><br>${m}</label>`).join("")}<p><button onclick="document.querySelectorAll('.m').forEach(c=>c.checked=true)">SEMUA</button><button onclick="document.querySelectorAll('.m').forEach(c=>c.checked=false)">PILIH TERTENTU</button></p><p>Tiap mata pelajaran = 1 pulau. Tersedia: ${k<3?7:8} soal tulis kelas ini (1 per mapel) + soal Matematika otomatis.</p><button onclick="pickPlayers(${k})">Lanjut</button></div>`)}
+function pickMapel(k){show(`<div class="card"><h2>Kelas ${k}: Mata Pelajaran</h2>${MP.map((m,i)=>k<3&&i==4?"":`<label class="card"><input type="checkbox" class="m" value="${i}" checked><br><span style="font-size:36px">${MI[i]}</span><br>${m}</label>`).join("")}<p><button onclick="document.querySelectorAll('.m').forEach(c=>c.checked=true)">SEMUA</button><button onclick="document.querySelectorAll('.m').forEach(c=>c.checked=false)">PILIH TERTENTU</button></p><p>Tiap mata pelajaran = 1 pulau. Tersedia: ${k<3?7:8} soal tulis kelas ini awal + tambahan (sekitar 6 per mapel) + soal Matematika otomatis.</p><button onclick="pickPlayers(${k})">Lanjut</button></div>`)}
 function pickPlayers(k){const m=[...document.querySelectorAll(".m:checked")].map(c=>+c.value);if(!m.length)return ask("Pilih minimal satu mata pelajaran.","OK");
 show(`<div class="card"><h2>Pemain</h2>Jumlah <select id="n" onchange="rows()"><option>1</option><option>2</option><option>3</option><option>4</option></select><div id="rows"></div><button id="go">MULAI</button></div>`);rows();
 $("#go").onclick=()=>{const p=[...document.querySelectorAll(".row")].map((r,i)=>({n:r.querySelector("input").value.replace(/[<>&"]/g,"").trim()||"Pemain "+(i+1),c:r.querySelector(".ch").value,w:r.querySelector(".wr").value,pos:1,pt:0,ok:0,all:0,kr:0,shield:0,retry:0,done:false}));
@@ -153,14 +154,28 @@ else if(k==4){q=`Kebun persegi panjang berukuran ${a} m × ${b} m. Berapa kelili
 else if(k==5){q=`Kotak berukuran ${a} × ${b} × 5 cm. Berapa volumenya (cm³)?`;r=a*b*5;w=`${a} × ${b} × 5 = ${r}`}
 else{const h=a*1000,d=5*(1+rnd(10));q=`Harga tas Rp${h} diskon ${d}%. Berapa rupiah yang dibayar?`;r=h*(100-d)/100;w=`${h} − ${d}% × ${h} = ${r}`}
 const s=k==6?500:k>3?2:1;return{m:3,q,a:String(r),o:mix([r,r+s,r>s?r-s:r+3*s,r+2*s].map(String)),why:w}}
-function question(){const m=G.m[isle(G.p[G.turn].pos)];if(m==3)return math();const q=B[G.k-1][m>3?m-1:m].split("|");return{m,q:q[0],a:q[1],o:mix(q.slice(1,4)),why:q[4]}}
+function math2(){const k=G.k,a=2+rnd(8),b=2+rnd(8);let q,r,w;
+if(rnd(2)){const d=[1,2,3,5,10,25][k-1]*(1+rnd(3)),n=a*k;q=`Lanjutkan pola: ${n}, ${n+d}, ${n+2*d}, ...`;r=n+3*d;w=`Bertambah ${d} setiap langkah.`}
+else[q,r,w]=[[`Bilangan setelah ${a+b} adalah...`,a+b+1,"Hitung satu langkah maju."],[`${a} puluhan dan ${b} satuan adalah...`,a*10+b,`${a*10} + ${b}`],[`${a*b} permen dibagi rata kepada ${a} anak. Tiap anak mendapat...`,b,`${a*b} : ${a} = ${b}`],[`Luas persegi bersisi ${a+b} cm adalah ... cm²`,(a+b)**2,"sisi × sisi"],[`Rata-rata dari ${a*3}, ${b*3}, dan ${(a+b)*3} adalah...`,2*(a+b),"Jumlahkan lalu bagi 3."],[`Luas lingkaran berjari-jari ${7*a} cm (π = 22/7) adalah ... cm²`,154*a*a,"22/7 × r × r"]][k-1];
+return{m:3,q,a:String(r),o:mix([r,r+1,r-1,r+2].map(String)),why:w}}
+function question(){const m=G.m[isle(G.p[G.turn].pos)],k=G.k;if(m==3)return rnd(2)?math2():math();
+const d=B[k-1][m>3?m-1:m].split("|"),P=X[m][k-1].split(";").map(t=>t.split("=")),eng=m==5||m==8,list=[{q:d[0],a:d[1],o:d.slice(1,4),why:d[4]}];
+P.forEach(([c,a])=>{list.push({q:eng?`Apa arti '${c}'?`:c+"...",a,o:[a,...mix(P.map(x=>x[1]).filter(x=>x!=a)).slice(0,2)],why:`${c}: ${a}.`});
+if(eng&&k<6)list.push({q:`Kata untuk '${a}' adalah...`,a:c,o:[c,...mix(P.map(x=>x[0]).filter(x=>x!=c)).slice(0,2)],why:`${c} berarti ${a}.`})});
+let free=list.filter(x=>!G.used.includes(x.q));if(!free.length){G.used=G.used.filter(t=>!list.some(x=>x.q==t));free=list}
+const x=free[rnd(free.length)];G.used.push(x.q);return{m,q:x.q,a:x.a,o:mix(x.o),why:x.why}}
 function quiz(x,pt,gift){const p=G.p[G.turn];modal(`<small>${MI[x.m]} ${MP[x.m]} · Kelas ${G.k}</small><h2>${x.q}</h2>${x.o.map((o,i)=>`<button class="op" data-i="${i}">${o}</button>`).join("")}<div id="fb"></div>`);let done=false;
 document.querySelectorAll(".op").forEach(b=>b.onclick=()=>{if(done)return;const v=x.o[b.dataset.i],ok=v==x.a;
 if(!ok&&p.retry){p.retry=0;b.disabled=true;return $("#fb").textContent="Belum tepat. Kesempatan kedua, coba lagi!"}
 done=true;p.all++;let back=p.pos;document.querySelectorAll(".op").forEach(e=>e.disabled=true);let extra="";
 if(ok){p.ok++;p.kr++;add(p,pt)}else{snd(150,2);if(p.shield){p.shield=0;extra="Perisai melindungimu."}else{back=Math.max(1,p.pos-3);extra="Mundur 3 langkah."}}
 $("#fb").innerHTML=`<h3>${ok?"✅ Benar! +"+pt+" poin":"❌ Belum tepat. Jawaban: "+x.a}</h3><p>${x.cons?v+": "+x.cons[v]+" ":""}${ok&&x.cons?"":x.why} ${extra}</p><button id="ok">LANJUTKAN PETUALANGAN</button>`;$("#ok").onclick=()=>{$("#ok").disabled=true;close();gift&&ok?reward(p):pindah(p,back,next)}})}
-function finish(p){if(!p.done){p.done=true;add(p,50)}ask(`<h2>🏁 ${p.n} sampai di Pulau Harta Karun! +50</h2>`,"LANJUTKAN",next)}
+function finish(p){if(!p.done){p.done=true;add(p,50)}keHarta(p,()=>{pesta();ask(`<h2>💰 ${p.n} menemukan Harta Karun! +50 poin 🎉</h2>`,"LANJUTKAN",next)})}
+function keHarta(p,done){done()}
+function pesta(){const c=document.createElement("canvas"),g=c.getContext("2d"),W=c.width=innerWidth,H=c.height=innerHeight,warna=["#ff1744","#ffd600","#00e676","#2979ff","#d500f9"];c.style.cssText="position:fixed;inset:0;z-index:10;pointer-events:none";document.body.appendChild(c);
+const K=[...Array(160)].map(()=>({x:Math.random()*W,y:-Math.random()*H,v:2+Math.random()*4,c:warna[rnd(5)]}));let S=[],f=0;
+(function a(){g.clearRect(0,0,W,H);if(f%35==0&&f<220){const x=W*(.15+Math.random()*.7),y=H*(.12+Math.random()*.35),w=warna[rnd(5)];for(let i=0;i<45;i++){const t=i/45*6.283,v=2+Math.random()*3;S.push({x,y,vx:Math.cos(t)*v,vy:Math.sin(t)*v,l:60,c:w})}snd(900,3)}
+S=S.filter(s=>s.l-->0);S.forEach(s=>{s.x+=s.vx;s.y+=s.vy;s.vy+=.05;g.fillStyle=s.c;g.fillRect(s.x,s.y,4,4)});K.forEach((k,i)=>{k.y+=k.v;g.fillStyle=k.c;g.fillRect(k.x+Math.sin((f+i)/15)*12,k.y,8,5)});if(++f<300)requestAnimationFrame(a);else c.remove()})()}
 // musik latar orisinal
 let mt,mi=0;function note(f,d,v){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
 document.addEventListener("click",()=>{AC=AC||new AudioContext();AC.resume();if(mt)return;const m=[523,0,659,784,880,784,659,0,587,0,698,880,784,0,659,0,523,659,784,1047,880,0,784,659,587,698,659,587,523,0,0,0],bs=[131,175,147,196];
@@ -168,7 +183,7 @@ mt=setInterval(()=>{if(!opt.on||opt.music===false||document.hidden||!opt.vol)ret
 function reward(p){const L=G.p.filter(o=>o!=p&&!o.done);modal(`<h2>🎁 Pilih hadiahmu, ${p.n}!</h2><button class="op" id="a">1. Maju 3 langkah</button>${L.map((o,i)=>`<button class="op" data-b="${i}">2. Mundurkan ${o.c} ${o.n} 3 langkah</button><button class="op" data-j="${i}">3. Penjarakan ${o.c} ${o.n} (lewati 2 giliran)</button>`).join("")}`);let done=false;
 document.querySelectorAll("#box .op").forEach(b=>b.onclick=()=>{if(done)return;done=true;close();if(b.id=="a"){return pindah(p,Math.min(N(),p.pos+3),()=>p.pos==N()?finish(p):next())}if(b.dataset.b!=null){const o=L[b.dataset.b];return pindah(o,Math.max(1,o.pos-3),next)}L[b.dataset.j].jail=2;next()})}
 function next(){if(G.p.every(p=>p.done))return end();const skip=[];for(;;){G.turn=(G.turn+1)%G.p.length;const p=G.p[G.turn];if(p.done)continue;if(p.jail>0){p.jail--;skip.push(`⛓️ ${p.n} di penjara, giliran dilewati (sisa ${p.jail})`);continue}break}put("ppi_save",G);draw();if(skip.length)ask(`<h3>${skip.join("<br>")}</h3>`,"LANJUTKAN")}
-function end(){try{localStorage.removeItem("ppi_save")}catch(e){}snd(500,6);const r=[...G.p].sort((a,b)=>b.pt-a.pt),top=r.filter(p=>p.pt==r[0].pt);
+function end(){pesta();try{localStorage.removeItem("ppi_save")}catch(e){}snd(500,6);const r=[...G.p].sort((a,b)=>b.pt-a.pt),top=r.filter(p=>p.pt==r[0].pt);
 show(`<div class="card"><div class="sun">🏆</div><h1>${top.length>1?"HASIL SERI":"Pemenang: "+top[0].n}</h1>${r.map(p=>`<p>${p.c} <b>${p.n}</b>: ${p.pt} poin · benar ${p.ok}/${p.all} · 💎${p.kr} · ${p.ok==p.all&&p.all?"🏅 Teliti Sempurna":p.ok>4?"🏅 Bintang Pengetahuan":"🏅 Penjelajah Tangguh"}</p>`).join("")}<button onclick="pickClass()">MAIN LAGI</button><button onclick="home()">KEMBALI KE BERANDA</button></div>`)}
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
